@@ -1,0 +1,353 @@
+{{ define "content" }}
+<div class="student-dashboard">
+    <!-- Header Card -->
+    <div class="glass-card header-card">
+        <div class="student-profile">
+            <h1 class="student-name">{{ .Report.Student.Name }}</h1>
+            <div class="student-meta">
+                <span class="meta-badge reg-badge">{{ .Report.Student.RegNo }}</span>
+                <span class="meta-badge email-badge">{{ .Report.Student.Email }}</span>
+            </div>
+            <div class="rating-container">
+                {{ $rating := .Report.StarRating }}
+                {{ range iterate $rating }}<span class="star filled">★</span>{{ end }}
+                {{ range iterate (sub 5 $rating) }}<span class="star empty">★</span>{{ end }}
+                <span class="rating-label">Overall Rating</span>
+            </div>
+        </div>
+
+        <div class="crs-display">
+            <div class="crs-circle">
+                <span class="crs-value">{{ .Report.TotalScore }}</span>
+                <span class="crs-label">CRS SCORE</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Grid -->
+    <h3 class="section-title">Performance Breakdown</h3>
+    <div class="dashboard-grid">
+        {{ range .Report.Scores }}
+        <div class="glass-card stat-card">
+            <div class="stat-header">
+                <h4 class="stat-title">{{ .ParameterName }}</h4>
+                <div class="stat-stars">
+                    {{ $p_rating := .Stars }}
+                    {{ range iterate $p_rating }}<span class="star filled">★</span>{{ end }}
+                    {{ range iterate (sub 5 $p_rating) }}<span class="star empty">★</span>{{ end }}
+                </div>
+            </div>
+
+            <div class="stat-body">
+                <div class="progress-wrapper">
+                    <div class="progress-track">
+                        <!-- Using Contribution as percentage proxy for now, as in previous version -->
+                        <div class="progress-fill" style="width: {{ .Contribution }}%;"></div>
+                    </div>
+                </div>
+                
+                <div class="score-row">
+                    <div class="score-main">
+                        <span class="current">{{ .Score }}</span>
+                        <span class="max">/ {{ .MaxScore }}</span>
+                    </div>
+                    <div class="weight-info">
+                        Weight: {{ .Weightage }}%
+                    </div>
+                </div>
+
+                <div class="contribution-box">
+                    <span class="plus-icon">+</span>
+                    <span class="contrib-val">{{ .Contribution }}</span>
+                    <span class="contrib-label">to CRS</span>
+                </div>
+            </div>
+        </div>
+        {{ end }}
+    </div>
+</div>
+
+<style>
+    /* Dashboard Layout */
+    .student-dashboard {
+        max-width: 1200px;
+        margin: 0 auto;
+        width: 100%;
+    }
+
+    /* Header Card */
+    .header-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 3rem;
+        background: rgba(255, 255, 255, 0.85); /* Slightly higher opacity for legibility */
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .header-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; width: 6px; height: 100%;
+        background: var(--accent-gold);
+    }
+
+    .student-profile {
+        flex: 1;
+    }
+
+    .student-name {
+        font-family: var(--font-heading);
+        font-size: 2.8rem;
+        font-weight: 700;
+        margin: 0 0 15px 0;
+        color: #2d3436;
+        letter-spacing: -1px;
+    }
+
+    .student-meta {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .meta-badge {
+        font-size: 0.9rem;
+        padding: 6px 14px;
+        border-radius: 30px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+    }
+
+    .reg-badge {
+        background: #2d3436;
+        color: #fff;
+    }
+
+    .email-badge {
+        background: rgba(223, 230, 233, 0.5);
+        border: 1px solid #dfe6e9;
+        color: #636e72;
+    }
+
+    .rating-container {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .rating-container .star {
+        font-size: 1.5rem;
+        color: #f1c40f;
+    }
+    
+    .rating-container .star.empty {
+        color: #dcdde1;
+    }
+
+    .rating-label {
+        font-size: 0.85rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: #b2bec3;
+        font-weight: 700;
+        margin-left: 10px;
+    }
+
+    /* CRS Display */
+    .crs-display {
+        position: relative;
+    }
+
+    .crs-circle {
+        width: 140px;
+        height: 140px;
+        border-radius: 50%;
+        border: 4px solid var(--accent-gold);
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        box-shadow: 0 10px 30px rgba(183, 149, 11, 0.25);
+    }
+
+    .crs-value {
+        font-size: 3.5rem;
+        font-weight: 800;
+        line-height: 1;
+        color: #2d3436;
+    }
+
+    .crs-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: var(--accent-gold);
+        letter-spacing: 2px;
+        margin-top: 5px;
+    }
+
+    /* Grid Section */
+    .section-title {
+        font-family: var(--font-heading);
+        font-size: 1.5rem;
+        margin-bottom: 1.5rem;
+        color: var(--text-main);
+        padding-left: 10px;
+        border-left: 4px solid var(--accent-gold);
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+        gap: 25px;
+    }
+
+    .stat-card {
+        padding: 2rem;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+        border: 1px solid rgba(255,255,255,0.4);
+    }
+
+    .stat-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        border-color: rgba(255,255,255,0.8);
+    }
+
+    .stat-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 20px;
+    }
+
+    .stat-title {
+        margin: 0;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #2d3436;
+        line-height: 1.4;
+    }
+
+    .stat-stars {
+        white-space: nowrap;
+        margin-left: 10px;
+    }
+
+    .stat-stars .star {
+        font-size: 1rem;
+        color: #f1c40f;
+    }
+    .stat-stars .star.empty {
+        color: #dcdde1;
+    }
+
+    /* Progress & Scores */
+    .progress-wrapper {
+        margin-bottom: 15px;
+    }
+
+    .progress-track {
+        height: 6px;
+        background: #ecf0f1;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #f1c40f, #e67e22);
+        border-radius: 10px;
+    }
+
+    .score-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 20px;
+    }
+
+    .score-main .current {
+        font-size: 2.2rem;
+        font-weight: 700;
+        color: #2d3436;
+    }
+
+    .score-main .max {
+        font-size: 1rem;
+        color: #b2bec3;
+        font-weight: 500;
+    }
+
+    .weight-info {
+        font-size: 0.85rem;
+        color: #636e72;
+        background: #dfe6e9;
+        padding: 4px 10px;
+        border-radius: 6px;
+    }
+
+    /* Contribution Box */
+    .contribution-box {
+        background: rgba(0, 184, 148, 0.08);
+        border: 1px solid rgba(0, 184, 148, 0.15);
+        border-radius: 12px;
+        padding: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin-top: auto;
+    }
+
+    .contribution-box .plus-icon {
+        color: var(--success);
+        font-weight: 700;
+    }
+
+    .contrib-val {
+        color: var(--success);
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+
+    .contrib-label {
+        color: var(--success);
+        font-size: 0.9rem;
+        font-weight: 500;
+        opacity: 0.8;
+    }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+        .header-card {
+            flex-direction: column;
+            text-align: center;
+            padding: 2.5rem 1.5rem;
+            gap: 2rem;
+        }
+
+        .header-card::before {
+            width: 100%; height: 6px;
+            top: 0; left: 0;
+        }
+
+        .student-meta {
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .rating-container {
+            justify-content: center;
+        }
+        
+        .dashboard-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{{ end }}
