@@ -4,12 +4,18 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
+	"os"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
-	db, err := sql.Open("sqlite3", "./sgc.db")
+	connStr := os.Getenv("DATABASE_URL")
+	if connStr == "" {
+		connStr = "postgres://postgres:password@localhost:5432/sgc?sslmode=disable"
+	}
+
+	db, err := sql.Open("pgx", connStr)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -26,10 +32,7 @@ func main() {
 	fmt.Println("Adding 'evidence' column to 'scores' table...")
 	_, err = db.Exec("ALTER TABLE scores ADD COLUMN evidence TEXT;")
 	if err != nil {
-		// Ignore duplicates if race condition, but log error
-		if err.Error() != "duplicate column name: evidence" {
-			log.Fatal(err)
-		}
+		log.Println("Migration notice:", err)
 	}
 	fmt.Println("Migration Complete: 'evidence' column added.")
 }

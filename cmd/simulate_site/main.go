@@ -1,147 +1,107 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
-	"net/http/httptest"
+	"net/http/cookiejar"
 	"net/url"
 	"strings"
-
-	"github.com/rathinam/sgc/database"
-	"github.com/rathinam/sgc/handlers"
-	"github.com/rathinam/sgc/models"
+	"time"
 )
 
 func main() {
-	fmt.Println(">>> STARTING ADVANCED SIMULATION <<<")
-	database.InitDB()
-
-	// 1. Login as Super Admin to Create Parameter
-	fmt.Println("\n[1] Logging in as Super Admin...")
-	adminCookie := login("arun", "M07ece007")
-	if adminCookie == nil {
-		return
+	// 1. Setup Client with CookieJar to handle sessions
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{
+		Jar:     jar,
+		Timeout: 5 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			// Don't follow redirects automatically so we can inspect headers
+			return http.ErrUseLastResponse
+		},
 	}
 
-	// 2. Create Parameter with Options & Multi-SPOC
-	fmt.Println("\n[2] Creating Multi-SPOC Parameter...")
-	// We need spoc IDs. Let's assume 2, 3 (from seed).
-	// But let's verify spoc1 exists
-	var spocID int
-	err := database.DB.QueryRow("SELECT id FROM users WHERE username='spoc1'").Scan(&spocID)
+	baseURL := "http://localhost:8080"
+	loginURL := baseURL + "/login"
+
+	fmt.Println("--- SIMULATING LOGIN FLOW ---")
+	fmt.Println("Target:", loginURL)
+
+	// 2. Perform Login Request
+	data := url.Values{}
+	data.Set("username", "admin")
+	data.Set("password", "@@M07ece007")
+
+	resp, err := client.PostForm(loginURL, data)
 	if err != nil {
-		fmt.Println("[-] SPOC1 not found via DB check, cannot proceed.")
-		return
+		log.Fatalf("Login Request Failed: %v (Is the server running?)", err)
 	}
+	defer resp.Body.Close()
 
-	createPayload := fmt.Sprintf(`{
-		"name": "Discipline Check",
-		"description": "Daily uniform check",
-		"weightage": 10,
-		"spoc_ids": [%d],
-		"options": "[{\"label\": \"No Belt\", \"score\": -5}, {\"label\": \"Late\", \"score\": -2}]",
-		"form_type": "manual"
-	}`, spocID)
+	fmt.Printf("Login Status: %s\n", resp.Status)
 
-	reqCreate := httptest.NewRequest("POST", "/api/params", strings.NewReader(createPayload))
-	reqCreate.AddCookie(adminCookie)
-	wCreate := httptest.NewRecorder()
-
-	// Need to mock the handler chain or call the handler directly.
-	// Since we are unit testing handlers, let's call APIParameterCreate directly,
-	// BUT we need to inject context for UserID which middleware usually does.
-	// Simulating middleware context:
-	// Actually, APIParameterCreate uses r.Context().Value("userID").
-	// We must wrap it or manually set context.
-	// Let's manually set context for simulation simplicity.
-	// Wait, `reqCreate` context needs to have "userID".
-
-	// Create context with user ID
-	// We can't easily import "context" and set keys without the exact key type if it's custom,
-	// but here it's likely string keys based on `handlers/parameters.go`: r.Context().Value("userID")
-
-	// We'll skip complex context injection and just use `handlers.APIParameterCreate`
-	// BUT checking the code: `userID := r.Context().Value("userID").(int)` -> This will PANIC if missing.
-	// So we MUST set it.
-
-	ctx := context.WithValue(reqCreate.Context(), "userID", 5) // 5 for arun
-	reqCreate = reqCreate.WithContext(ctx)
-
-	handlers.APIParameterCreate(wCreate, reqCreate)
-	respCreate := wCreate.Result()
-	fmt.Printf("[+] Create Parameter Status: %d\n", respCreate.StatusCode)
-
-	if respCreate.StatusCode != 201 {
-		body, _ := io.ReadAll(respCreate.Body)
-		fmt.Printf("[-] Create Failed: %s\n", body)
-		return
-	}
-
-	// 3. Login as SPOC to verify visibility
-	fmt.Println("\n[3] Logging in as SPOC to verify access...")
-	spocCookie := login("spoc1", "spoc123")
-	if spocCookie == nil {
-		fmt.Println("[-] Could not login as SPOC")
-		return
-	}
-
-	// 4. Fetch SPOC Dashboard
-	reqSpoc := httptest.NewRequest("GET", "/spoc", nil)
-	reqSpoc.AddCookie(spocCookie)
-	wSpoc := httptest.NewRecorder()
-
-	// Wrap with user context for "spoc1"
-	// Actually we should use the middleware chain, but for sim we can just directly set context if we knew the ID
-	// or rely on the handler parsing the session (which it doesn't in isolation).
-	// The handler `handlers.SPOCDashboardHandler` likely gets user from context or session?
-	// Let's check `handlers/upload.go`. It likely uses `r.Context().Value`.
-
-	// We'll set the context manually again.
-	ctxSpoc := context.WithValue(reqSpoc.Context(), "role", models.RoleSPOC)
-	ctxSpoc = context.WithValue(ctxSpoc, "userID", spocID)
-	ctxSpoc = context.WithValue(ctxSpoc, "username", "spoc1")
-	reqSpoc = reqSpoc.WithContext(ctxSpoc)
-
-	handlers.SPOCDashboardHandler(wSpoc, reqSpoc)
-	respSpoc := wSpoc.Result()
-	fmt.Printf("[+] SPOC Dashboard Status: %d\n", respSpoc.StatusCode)
-
-	bodySpoc, _ := io.ReadAll(respSpoc.Body)
-	html := string(bodySpoc)
-
-	if strings.Contains(html, "Discipline Check") {
-		fmt.Println("[+] SUCCESS: Parameter 'Discipline Check' found in SPOC dashboard.")
-	} else {
-		fmt.Println("[-] FAILURE: Parameter NOT found in SPOC dashboard.")
-	}
-
-	if strings.Contains(html, "No Belt") {
-		fmt.Println("[+] SUCCESS: Dynamic Option 'No Belt' found in data attributes.")
-	} else {
-		fmt.Println("[-] FAILURE: Options NOT found in HTML.")
-		// fmt.Println(html) // Debug if needed
-	}
-}
-
-func login(user, pass string) *http.Cookie {
-	form := url.Values{}
-	form.Add("username", user)
-	form.Add("password", pass)
-	req := httptest.NewRequest("POST", "/login", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	w := httptest.NewRecorder()
-	handlers.LoginHandler(w, req)
-	resp := w.Result()
-	if resp.StatusCode != http.StatusFound {
-		fmt.Printf("[-] Login Failed for %s. Status: %d\n", user, resp.StatusCode)
-		return nil
-	}
-	for _, c := range resp.Cookies() {
-		if c.Name == "current-session" {
-			return c
+	// Check for Session Cookie
+	cookies := jar.Cookies(&url.URL{Scheme: "http", Host: "localhost:8080", Path: "/"})
+	if len(cookies) == 0 {
+		// Sometimes cookies are in response header but not jar yet if redirect disabled?
+		// check Set-Cookie header manually
+		if len(resp.Cookies()) > 0 {
+			fmt.Println("Cookie found in response headers.")
+			// Add to jar manually for next request if needed, but standard client usage usually handles it.
+			// Since we disabled redirect, we need to inspect.
+			u, _ := url.Parse(baseURL)
+			jar.SetCookies(u, resp.Cookies())
+		} else {
+			log.Fatal("FAILURE: No session cookie received after login.")
 		}
+	} else {
+		fmt.Printf("Session Cookie Received: %s\n", cookies[0].Name)
 	}
-	return nil
+
+	// Check Redirect Location
+	location, err := resp.Location()
+	if err == nil {
+		fmt.Printf("Redirect Location: %s\n", location.String())
+	} else {
+		fmt.Printf("No Redirect Location found (Header: %v)\n", resp.Header.Get("Location"))
+	}
+
+	// 3. Follow Redirect / Access Protected Page
+	var protectedURL string
+	if location != nil {
+		// Location might be absolute path or full URL
+		if strings.HasPrefix(location.String(), "http") {
+			protectedURL = location.String()
+		} else {
+			protectedURL = baseURL + location.String()
+		}
+	} else {
+		protectedURL = baseURL + "/admin/super"
+	}
+
+	fmt.Printf("\n--- ACCESSING PROTECTED RESOURCE: %s ---\n", protectedURL)
+	req, _ := http.NewRequest("GET", protectedURL, nil)
+	resp2, err := client.Do(req)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer resp2.Body.Close()
+
+	fmt.Printf("Protected Access Status: %s\n", resp2.Status)
+	body, _ := io.ReadAll(resp2.Body)
+
+	if resp2.StatusCode == 200 {
+		if strings.Contains(string(body), "Logout") {
+			fmt.Println("SUCCESS: Logged in and accessed dashboard.")
+		} else {
+			fmt.Println("WARNING: Status 200, but 'Logout' link not found. Might be login page?")
+		}
+	} else if resp2.StatusCode == 302 {
+		loc, _ := resp2.Location()
+		fmt.Printf("FAILURE: Redirected again to: %s (Likely back to login)\n", loc)
+	} else {
+		fmt.Printf("FAILURE: Unexpected status %d\n", resp2.StatusCode)
+	}
 }

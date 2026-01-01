@@ -23,7 +23,7 @@ func CreateAuditLog(db *sql.DB, userID int, action, details string) error {
 		uid = userID
 	}
 
-	_, err := db.Exec("INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)",
+	_, err := db.Exec("INSERT INTO audit_logs (user_id, action, details) VALUES ($1, $2, $3)",
 		uid, action, details)
 	return err
 }

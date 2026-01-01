@@ -29,7 +29,7 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	password := strings.TrimSpace(r.FormValue("password"))
 
 	var user models.User
-	err := database.DB.QueryRow("SELECT id, username, password, role FROM users WHERE username = ?", username).Scan(&user.ID, &user.Username, &user.Password, &user.Role)
+	err := database.DB.QueryRow("SELECT id, username, password, role FROM users WHERE username = $1", username).Scan(&user.ID, &user.Username, &user.Password, &user.Role)
 
 	if err == sql.ErrNoRows {
 		log.Printf("Login failed: User '%s' not found", username)
@@ -56,7 +56,13 @@ func LoginHandler(w http.ResponseWriter, r *http.Request) {
 	session.Values["userID"] = user.ID
 	session.Values["username"] = user.Username
 	session.Values["role"] = string(user.Role)
-	session.Save(r, w)
+	err = session.Save(r, w)
+	if err != nil {
+		log.Println("Error saving session:", err)
+		http.Error(w, "Session Error", http.StatusInternalServerError)
+		return
+	}
+	log.Printf("Session saved for UserID: %d, Role: %s", user.ID, user.Role)
 
 	models.CreateAuditLog(database.DB, int(user.ID), "Login Success", "User logged in successfully")
 

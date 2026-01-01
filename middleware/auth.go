@@ -2,13 +2,25 @@ package middleware
 
 import (
 	"context"
+	"log"
 	"net/http"
 
 	"github.com/gorilla/sessions"
 	"github.com/rathinam/sgc/models"
 )
 
-var Store = sessions.NewCookieStore([]byte("super-secret-key-change-in-prod"))
+var Store *sessions.CookieStore
+
+func init() {
+	Store = sessions.NewCookieStore([]byte("super-secret-key-change-in-prod"))
+	Store.Options = &sessions.Options{
+		Path:     "/",
+		MaxAge:   86400 * 7,
+		HttpOnly: true,
+		Secure:   false, // Set to true in production with HTTPS
+		SameSite: http.SameSiteLaxMode,
+	}
+}
 
 // RequireRole middleware checks if the user is logged in and has the required role
 func RequireRole(next http.Handler, allowedRoles ...models.Role) http.Handler {
@@ -18,6 +30,7 @@ func RequireRole(next http.Handler, allowedRoles ...models.Role) http.Handler {
 
 		// If not logged in, redirect to login
 		if !ok || userID == 0 {
+			log.Printf("Middleware: Unauthorized access to %s. UserID found: %v (ok: %v)", r.URL.Path, userID, ok)
 			http.Redirect(w, r, "/login", http.StatusFound)
 			return
 		}

@@ -32,19 +32,19 @@ func CreateUser(db *sql.DB, username, password string, role Role, email string) 
 		return 0, err
 	}
 
-	res, err := db.Exec("INSERT INTO users (username, password, role, email) VALUES (?, ?, ?, ?)",
-		username, string(hashedPassword), role, email)
+	var id int
+	err = db.QueryRow("INSERT INTO users (username, password, role, email) VALUES ($1, $2, $3, $4) RETURNING id",
+		username, string(hashedPassword), role, email).Scan(&id)
 	if err != nil {
 		return 0, err
 	}
 
-	id, _ := res.LastInsertId()
-	return int(id), nil
+	return id, nil
 }
 
 // GetAllSPOCs returns all users with SPOC role
 func GetAllSPOCs(db *sql.DB) ([]User, error) {
-	rows, err := db.Query("SELECT id, username, email FROM users WHERE role = ?", RoleSPOC)
+	rows, err := db.Query("SELECT id, username, email FROM users WHERE role = $1", RoleSPOC)
 	if err != nil {
 		return nil, err
 	}
@@ -65,6 +65,6 @@ func GetAllSPOCs(db *sql.DB) ([]User, error) {
 // GetUserByUsername checks if user exists
 func GetUserByUsername(db *sql.DB, username string) (User, error) {
 	var u User
-	err := db.QueryRow("SELECT id, username, role, email FROM users WHERE username = ?", username).Scan(&u.ID, &u.Username, &u.Role, &u.Email)
+	err := db.QueryRow("SELECT id, username, role, email FROM users WHERE username = $1", username).Scan(&u.ID, &u.Username, &u.Role, &u.Email)
 	return u, err
 }

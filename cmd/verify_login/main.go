@@ -11,12 +11,13 @@ import (
 
 func main() {
 	database.InitDB()
+	database.SeedSuperAdmin()
 
 	username := "admin"
-	password := "admin123"
+	password := "@@M07ece007"
 
 	var user models.User
-	err := database.DB.QueryRow("SELECT id, username, password, role FROM users WHERE username = ?", username).Scan(&user.ID, &user.Username, &user.Password, &user.Role)
+	err := database.DB.QueryRow("SELECT id, username, password, role FROM users WHERE username = $1", username).Scan(&user.ID, &user.Username, &user.Password, &user.Role)
 
 	if err != nil {
 		log.Fatalf("User %s not found: %v", username, err)

@@ -18,13 +18,9 @@ type Parameter struct {
 
 // CreateParameter adds a new parameter
 func CreateParameter(db *sql.DB, param Parameter) error {
-	res, err := db.Exec("INSERT INTO parameters (name, description, weightage, parent_id, form_type, options) VALUES (?, ?, ?, ?, ?, ?)",
-		param.Name, param.Description, param.Weightage, param.ParentID, param.FormType, param.Options)
-	if err != nil {
-		return err
-	}
-
-	pID, err := res.LastInsertId()
+	var pID int
+	err := db.QueryRow("INSERT INTO parameters (name, description, weightage, parent_id, form_type, options) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+		param.Name, param.Description, param.Weightage, param.ParentID, param.FormType, param.Options).Scan(&pID)
 	if err != nil {
 		return err
 	}
@@ -32,7 +28,7 @@ func CreateParameter(db *sql.DB, param Parameter) error {
 	// Insert SPOC mappings
 	if len(param.SPOCIDs) > 0 {
 		for _, spocID := range param.SPOCIDs {
-			_, err := db.Exec("INSERT INTO parameter_spocs (parameter_id, spoc_id) VALUES (?, ?)", pID, spocID)
+			_, err := db.Exec("INSERT INTO parameter_spocs (parameter_id, spoc_id) VALUES ($1, $2)", pID, spocID)
 			if err != nil {
 				return err
 			}
@@ -130,32 +126,32 @@ func DeleteParameter(db *sql.DB, id int) error {
 	// Our schema uses ON DELETE CASCADE for mappings, but we need to delete the parameters ourselves.
 
 	// Delete children first
-	_, err := db.Exec("DELETE FROM parameters WHERE parent_id = ?", id)
+	_, err := db.Exec("DELETE FROM parameters WHERE parent_id = $1", id)
 	if err != nil {
 		return err
 	}
 	// Delete self
-	_, err = db.Exec("DELETE FROM parameters WHERE id = ?", id)
+	_, err = db.Exec("DELETE FROM parameters WHERE id = $1", id)
 	return err
 }
 
 // UpdateParameter updates a parameter
 func UpdateParameter(db *sql.DB, param Parameter) error {
-	_, err := db.Exec("UPDATE parameters SET name=?, description=?, weightage=?, form_type=?, options=? WHERE id=?",
+	_, err := db.Exec("UPDATE parameters SET name=$1, description=$2, weightage=$3, form_type=$4, options=$5 WHERE id=$6",
 		param.Name, param.Description, param.Weightage, param.FormType, param.Options, param.ID)
 	if err != nil {
 		return err
 	}
 
 	// Update Mappings: Delete all, Re-insert
-	_, err = db.Exec("DELETE FROM parameter_spocs WHERE parameter_id = ?", param.ID)
+	_, err = db.Exec("DELETE FROM parameter_spocs WHERE parameter_id = $1", param.ID)
 	if err != nil {
 		return err
 	}
 
 	if len(param.SPOCIDs) > 0 {
 		for _, spocID := range param.SPOCIDs {
-			_, err := db.Exec("INSERT INTO parameter_spocs (parameter_id, spoc_id) VALUES (?, ?)", param.ID, spocID)
+			_, err := db.Exec("INSERT INTO parameter_spocs (parameter_id, spoc_id) VALUES ($1, $2)", param.ID, spocID)
 			if err != nil {
 				return err
 			}

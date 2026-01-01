@@ -50,7 +50,7 @@ func main() {
 		}
 
 		// Insert into new table
-		_, err := database.DB.Exec("INSERT OR IGNORE INTO parameter_spocs (parameter_id, spoc_id) VALUES (?, ?)", paramID, spocID)
+		_, err := database.DB.Exec("INSERT INTO parameter_spocs (parameter_id, spoc_id) VALUES ($1, $2) ON CONFLICT DO NOTHING", paramID, spocID)
 		if err != nil {
 			log.Printf("Error migrating Param %d -> SPOC %d: %v", paramID, spocID, err)
 		} else {
