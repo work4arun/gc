@@ -16,7 +16,7 @@ func GetParametersBySPOC(db *sql.DB, spocID int) ([]Parameter, error) {
 		SELECT p.id, p.name, p.description, p.weightage, p.parent_id, p.form_type, p.options
 		FROM parameters p
 		JOIN parameter_spocs ps ON p.id = ps.parameter_id
-		WHERE ps.spoc_id = ?
+		WHERE ps.spoc_id = $1
 	`
 	rows, err := db.Query(query, spocID)
 	if err != nil {

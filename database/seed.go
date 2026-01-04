@@ -82,9 +82,16 @@ func SeedSuperAdmin() {
 			fmt.Println("Seeded SPOC: spoc1 / spoc123")
 
 			// Assign to first parameter if exists
-			_, err = DB.Exec("UPDATE parameters SET assigned_spoc_id = $1 WHERE id = (SELECT min(id) FROM parameters)", spocID)
+			// Assign to first parameter if exists
+			var pID int
+			err = DB.QueryRow("SELECT min(id) FROM parameters").Scan(&pID)
 			if err == nil {
-				fmt.Println("Assigned SPOC to first parameter")
+				_, err = DB.Exec("INSERT INTO parameter_spocs (parameter_id, spoc_id) VALUES ($1, $2)", pID, spocID)
+				if err == nil {
+					fmt.Println("Assigned SPOC to first parameter (Mapping Table)")
+				} else {
+					log.Println("Error assigning SPOC mapping:", err)
+				}
 			}
 		}
 	}

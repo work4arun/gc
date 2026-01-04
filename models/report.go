@@ -31,7 +31,7 @@ type ScoreDetail struct {
 func GetStudentReport(db *sql.DB, studentID int) (*StudentReport, error) {
 	// Get Student Details
 	var s Student
-	err := db.QueryRow("SELECT id, reg_no, name, email FROM students WHERE id = ?", studentID).Scan(&s.ID, &s.RegNo, &s.Name, &s.Email)
+	err := db.QueryRow("SELECT id, reg_no, name, email FROM students WHERE id = $1", studentID).Scan(&s.ID, &s.RegNo, &s.Name, &s.Email)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +41,7 @@ func GetStudentReport(db *sql.DB, studentID int) (*StudentReport, error) {
         SELECT p.name, p.weightage, s.score, s.max_score
         FROM scores s
         JOIN parameters p ON s.parameter_id = p.id
-        WHERE s.student_id = ?
+        WHERE s.student_id = $1
     `, studentID)
 	if err != nil {
 		return nil, err
