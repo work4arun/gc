@@ -27,10 +27,10 @@
     <!-- Performance Grid -->
     <h3 class="section-title">Performance Breakdown</h3>
     <div class="dashboard-grid">
-        {{ range .Report.Scores }}
+        {{ range .Report.MainParameters }}
         <div class="glass-card stat-card">
             <div class="stat-header">
-                <h4 class="stat-title">{{ .ParameterName }}</h4>
+                <h4 class="stat-title">{{ .Name }}</h4>
                 <div class="stat-stars">
                     {{ $p_rating := .Stars }}
                     {{ range iterate $p_rating }}<span class="star filled">★</span>{{ end }}
@@ -41,19 +41,30 @@
             <div class="stat-body">
                 <div class="progress-wrapper">
                     <div class="progress-track">
-                        <!-- Using Contribution as percentage proxy for now, as in previous version -->
-                        <div class="progress-fill" style="width: {{ .Contribution }}%;"></div>
+                        <div class="progress-fill" style="width: {{ .Percentage }}%;"></div>
                     </div>
                 </div>
-                
+
                 <div class="score-row">
                     <div class="score-main">
-                        <span class="current">{{ .Score }}</span>
-                        <span class="max">/ {{ .MaxScore }}</span>
+                        <span class="current">{{ .Contribution }}</span>
+                        <span class="max">/ {{ .MaxContribution }}</span>
                     </div>
                     <div class="weight-info">
                         Weight: {{ .Weightage }}%
                     </div>
+                </div>
+
+                <!-- Sub Parameters List -->
+                <div class="sub-params-container">
+                    {{ range .SubParameters }}
+                    <div class="sub-param-row">
+                        <div class="sub-param-name">{{ .ParameterName }}</div>
+                        <div class="sub-param-score">
+                            {{ .Score }} <span class="sub-max">/ {{ .MaxScore }}</span>
+                        </div>
+                    </div>
+                    {{ end }}
                 </div>
 
                 <div class="contribution-box">
@@ -81,15 +92,19 @@
         justify-content: space-between;
         align-items: center;
         margin-bottom: 3rem;
-        background: rgba(255, 255, 255, 0.85); /* Slightly higher opacity for legibility */
+        background: rgba(255, 255, 255, 0.85);
+        /* Slightly higher opacity for legibility */
         position: relative;
         overflow: hidden;
     }
-    
+
     .header-card::before {
         content: '';
         position: absolute;
-        top: 0; left: 0; width: 6px; height: 100%;
+        top: 0;
+        left: 0;
+        width: 6px;
+        height: 100%;
         background: var(--accent-gold);
     }
 
@@ -141,7 +156,7 @@
         font-size: 1.5rem;
         color: #f1c40f;
     }
-    
+
     .rating-container .star.empty {
         color: #dcdde1;
     }
@@ -209,13 +224,13 @@
         display: flex;
         flex-direction: column;
         transition: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
-        border: 1px solid rgba(255,255,255,0.4);
+        border: 1px solid rgba(255, 255, 255, 0.4);
     }
 
     .stat-card:hover {
         transform: translateY(-8px);
         box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
-        border-color: rgba(255,255,255,0.8);
+        border-color: rgba(255, 255, 255, 0.8);
     }
 
     .stat-header {
@@ -242,6 +257,7 @@
         font-size: 1rem;
         color: #f1c40f;
     }
+
     .stat-stars .star.empty {
         color: #dcdde1;
     }
@@ -322,6 +338,40 @@
         opacity: 0.8;
     }
 
+    /* Sub Parameters Styling */
+    .sub-params-container {
+        margin-top: 15px;
+        margin-bottom: 20px;
+        padding-top: 15px;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .sub-param-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.85rem;
+        color: #636e72;
+    }
+
+    .sub-param-name {
+        font-weight: 500;
+    }
+
+    .sub-param-score {
+        font-weight: 600;
+        color: #2d3436;
+    }
+
+    .sub-max {
+        color: #b2bec3;
+        font-weight: 400;
+        font-size: 0.75rem;
+    }
+
     /* Mobile Responsive */
     @media (max-width: 768px) {
         .header-card {
@@ -332,8 +382,10 @@
         }
 
         .header-card::before {
-            width: 100%; height: 6px;
-            top: 0; left: 0;
+            width: 100%;
+            height: 6px;
+            top: 0;
+            left: 0;
         }
 
         .student-meta {
@@ -344,7 +396,7 @@
         .rating-container {
             justify-content: center;
         }
-        
+
         .dashboard-grid {
             grid-template-columns: 1fr;
         }
