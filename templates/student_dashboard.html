@@ -1,77 +1,74 @@
 {{ define "content" }}
 <div class="student-dashboard">
-    <!-- Header Card -->
+    <!-- Hero Section -->
     <div class="glass-card header-card">
-        <div class="student-profile">
+        <div class="student-info">
             <h1 class="student-name">{{ .Report.Student.Name }}</h1>
             <div class="student-meta">
-                <span class="meta-badge reg-badge">{{ .Report.Student.RegNo }}</span>
-                <span class="meta-badge email-badge">{{ .Report.Student.Email }}</span>
+                <span class="badge">{{ .Report.Student.RegNo }}</span>
+                <span class="badge">{{ .Report.Student.Email }}</span>
             </div>
+
             <div class="rating-container">
                 {{ $rating := .Report.StarRating }}
                 {{ range iterate $rating }}<span class="star filled">★</span>{{ end }}
-                {{ range iterate (sub 5 $rating) }}<span class="star empty">★</span>{{ end }}
-                <span class="rating-label">Overall Rating</span>
+                {{ range iterate (sub 5 $rating) }}<span class="star">★</span>{{ end }}
+                <span class="rating-label">Global Rating</span>
             </div>
         </div>
 
         <div class="crs-display">
             <div class="crs-circle">
                 <span class="crs-value">{{ .Report.TotalScore }}</span>
-                <span class="crs-label">CRS SCORE</span>
+                <span class="crs-label">CRS Score</span>
             </div>
         </div>
     </div>
 
-    <!-- Performance Grid -->
-    <h3 class="section-title">Performance Breakdown</h3>
+    <!-- Stats Grid -->
+    <h3 class="section-title">Performance Analytics</h3>
     <div class="dashboard-grid">
         {{ range .Report.MainParameters }}
         <div class="glass-card stat-card">
             <div class="stat-header">
-                <h4 class="stat-title">{{ .Name }}</h4>
-                <div class="stat-stars">
+                <div>
+                    <h4 class="stat-title">{{ .Name }}</h4>
+                    <span
+                        style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">Weight:
+                        {{ .Weightage }}%</span>
+                </div>
+                <div class="rating-container" style="padding: 5px 10px; gap: 2px;">
                     {{ $p_rating := .Stars }}
-                    {{ range iterate $p_rating }}<span class="star filled">★</span>{{ end }}
-                    {{ range iterate (sub 5 $p_rating) }}<span class="star empty">★</span>{{ end }}
+                    {{ range iterate $p_rating }}<span class="star filled" style="font-size: 0.8rem;">★</span>{{ end }}
+                    {{ range iterate (sub 5 $p_rating) }}<span class="star" style="font-size: 0.8rem;">★</span>{{ end }}
                 </div>
             </div>
 
-            <div class="stat-body">
-                <div class="progress-wrapper">
-                    <div class="progress-track">
-                        <div class="progress-fill" style="width: {{ .Percentage }}%;"></div>
-                    </div>
+            <div class="progress-wrapper">
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: {{ .Percentage }}%;"></div>
                 </div>
+            </div>
 
-                <div class="score-row">
-                    <div class="score-main">
-                        <span class="current">{{ .Contribution }}</span>
-                        <span class="max">/ {{ .MaxContribution }}</span>
-                    </div>
-                    <div class="weight-info">
-                        Weight: {{ .Weightage }}%
-                    </div>
+            <div class="score-row">
+                <div>
+                    <span class="score-big">{{ .Contribution }}</span>
+                    <span class="score-max">/ {{ .MaxContribution }}</span>
                 </div>
+                <div style="text-align: right;">
+                    <div style="color: var(--accent); font-weight: 700; font-size: 0.9rem;">+{{ .Contribution }}</div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">CONTRIBUTION</div>
+                </div>
+            </div>
 
-                <!-- Sub Parameters List -->
-                <div class="sub-params-container">
-                    {{ range .SubParameters }}
-                    <div class="sub-param-row">
-                        <div class="sub-param-name">{{ .ParameterName }}</div>
-                        <div class="sub-param-score">
-                            {{ .Score }} <span class="sub-max">/ {{ .MaxScore }}</span>
-                        </div>
-                    </div>
-                    {{ end }}
+            <div class="sub-params-list">
+                {{ range .SubParameters }}
+                <div class="sub-param-item">
+                    <span>{{ .ParameterName }}</span>
+                    <span class="sub-param-val">{{ .Score }} <span style="font-size: 0.8em; opacity: 0.5;">/ {{
+                            .MaxScore }}</span></span>
                 </div>
-
-                <div class="contribution-box">
-                    <span class="plus-icon">+</span>
-                    <span class="contrib-val">{{ .Contribution }}</span>
-                    <span class="contrib-label">to CRS</span>
-                </div>
+                {{ end }}
             </div>
         </div>
         {{ end }}
