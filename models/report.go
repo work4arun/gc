@@ -26,10 +26,10 @@ type MainParameterDetail struct {
 }
 
 type Student struct {
-	ID    int
-	RegNo string
-	Name  string
-	Email string
+	ID    int    `json:"id"`
+	RegNo string `json:"reg_no"`
+	Name  string `json:"name"`
+	Email string `json:"email"`
 }
 
 type ScoreDetail struct {
