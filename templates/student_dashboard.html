@@ -17,7 +17,12 @@
         </div>
 
         <div class="crs-display">
-            <div class="crs-circle">
+            <svg class="crs-circle-svg" viewBox="0 0 200 200">
+                <circle class="crs-ripple ripple-1" cx="100" cy="100" r="85"></circle>
+                <circle class="crs-ripple ripple-2" cx="100" cy="100" r="85"></circle>
+                <circle class="crs-main" cx="100" cy="100" r="85"></circle>
+            </svg>
+            <div class="crs-content">
                 <span class="crs-value">{{ .Report.TotalScore }}</span>
                 <span class="crs-label">CRS SCORE</span>
             </div>
@@ -173,19 +178,69 @@
     /* CRS Display */
     .crs-display {
         position: relative;
-    }
-
-    .crs-circle {
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        border: 4px solid var(--accent-gold);
-        background: #fff;
+        width: 200px;
+        height: 200px;
         display: flex;
-        flex-direction: column;
         justify-content: center;
         align-items: center;
-        box-shadow: 0 10px 30px rgba(183, 149, 11, 0.25);
+    }
+
+    .crs-circle-svg {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+        /* Start animation from top */
+    }
+
+    .crs-main {
+        fill: none;
+        stroke: var(--accent-gold);
+        stroke-width: 3;
+        filter: drop-shadow(0 0 8px rgba(241, 196, 15, 0.4));
+    }
+
+    .crs-ripple {
+        fill: none;
+        stroke: var(--accent-gold);
+        stroke-width: 2;
+        transform-origin: center;
+        opacity: 0;
+        animation: ripple 3s infinite cubic-bezier(0.4, 0, 0.6, 1);
+    }
+
+    .ripple-1 {
+        animation-delay: 0s;
+    }
+
+    .ripple-2 {
+        animation-delay: 1.5s;
+    }
+
+    @keyframes ripple {
+        0% {
+            transform: scale(0.95);
+            opacity: 0.8;
+            stroke-width: 3;
+        }
+
+        100% {
+            transform: scale(1.15);
+            opacity: 0;
+            stroke-width: 0;
+        }
+    }
+
+    .crs-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
     }
 
     .crs-value {
