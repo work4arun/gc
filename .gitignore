@@ -1,0 +1,20 @@
+# Binaries
+main
+*.exe
+*.test
+*.prof
+
+# OS Specific
+.DS_Store
+
+# Key / Secrets
+*.pem
+*.key
+*.env
+
+# Vendor
+vendor/
+
+# Database
+*.db
+*.db.bak

@@ -1,0 +1,264 @@
+:root {
+    /* Base Colors - Modern & Clean */
+    --primary-bg: #f8fafc; /* Cool, crisp off-white */
+    --card-bg: rgba(255, 255, 255, 0.85); /* Frosty white */
+    --card-border: rgba(255, 255, 255, 0.6);
+    --card-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.05); /* diffuse, soft shadow */
+
+    /* Typography Colors */
+    --text-main: #1e293b; /* Slate-900: softer than pure black */
+    --text-muted: #64748b; /* Slate-500 */
+    --text-light: #94a3b8; /* Slate-400 */
+
+    /* Accents */
+    /* Refined Gold */
+    --accent-gold: #ca8a04; /* Darker, richer gold (Yellow-600/700 hybrid) */
+    
+    /* Semantic Colors */
+    --success: #10b981; /* Emerald-500 */
+    --danger: #ef4444; /* Red-500 */
+    --info: #3b82f6; /* Blue-500 */
+    --warning: #f59e0b; /* Amber-500 */
+
+    /* Fonts */
+    --font-heading: 'Plus Jakarta Sans', sans-serif;
+    --font-body: 'Inter', sans-serif;
+
+    /* Effects */
+    --glass-blur: blur(20px);
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font-body);
+    background: 
+        radial-gradient(at 0% 0%, hsla(253,16%,7%,0) 0, transparent 50%), 
+        radial-gradient(at 50% 0%, hsla(225,39%,30%,0) 0, transparent 50%), 
+        radial-gradient(at 100% 0%, hsla(339,49%,30%,0) 0, transparent 50%);
+    background-color: var(--primary-bg);
+    /* Subtle mesh-like noise or gradient can go here if desired, keeping it clean for now */
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+}
+
+h1, h2, h3, h4, .logo, .login-header h2 {
+    font-family: var(--font-heading) !important;
+    letter-spacing: -0.02em; /* Tighter tracking for modern headings */
+}
+
+a {
+    color: var(--text-main);
+    text-decoration: none;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+a:hover {
+    color: var(--accent-gold);
+}
+
+/* Premium Glass Card */
+.glass-card {
+    background: var(--card-bg);
+    backdrop-filter: var(--glass-blur);
+    -webkit-backdrop-filter: var(--glass-blur);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    box-shadow: var(--card-shadow);
+    padding: 2.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Subtle shine effect on top */
+.glass-card::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, 
+        rgba(255,255,255,0) 0%, 
+        rgba(255,255,255,0.8) 50%, 
+        rgba(255,255,255,0) 100%);
+}
+
+/* Layout */
+header {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    padding: 1rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0,0,0,0.03);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+nav a {
+    margin-left: 2rem;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+}
+
+nav a:hover, nav a.active {
+    color: var(--text-main);
+}
+
+main {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start; /* Align top for dashboard */
+    padding: 3rem;
+}
+
+/* Login Form */
+.user-role-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-right: 12px;
+}
+
+.user-role-badge.SuperAdmin {
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--danger);
+}
+
+.user-role-badge.Admin {
+    background: rgba(59, 130, 246, 0.1);
+    color: var(--info);
+}
+
+.btn-logout {
+    font-size: 0.9rem;
+    color: var(--danger) !important;
+}
+
+.btn-logout:hover {
+    background: rgba(239, 68, 68, 0.05);
+    border-radius: 6px;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 400px;
+    margin-top: 5vh;
+}
+
+.login-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.9rem 1.2rem;
+    border-radius: 12px; /* Slightly squarer than pill */
+    border: 2px solid #e2e8f0;
+    background: #fff;
+    color: var(--text-main);
+    font-size: 1rem;
+    font-family: var(--font-body);
+    font-weight: 500;
+    transition: var(--transition);
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: var(--accent-gold);
+    box-shadow: 0 4px 20px rgba(202, 138, 4, 0.08);
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: 12px;
+    background: #1e293b;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 4px 12px rgba(30, 41, 59, 0.2);
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(30, 41, 59, 0.3);
+    background: #0f172a;
+}
+
+/* Data Tables (Admin) */
+.data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.data-table th {
+    text-align: left;
+    padding: 1.2rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 2px solid #f1f5f9;
+}
+
+.data-table td {
+    padding: 1.2rem;
+    border-bottom: 1px solid #f1f5f9;
+    color: var(--text-main);
+    font-size: 0.95rem;
+}
+
+.data-table tr:hover td {
+    background: rgba(248, 250, 252, 0.5);
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Dashboard Specifics overriding generic styles */
+.section-title {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+}
+
+/* Footer */
+footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--text-light);
+    font-size: 0.85rem;
+}

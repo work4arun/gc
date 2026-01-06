@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .Title }} - Rathinam SGC</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
+</head>
+
+<body>
+    <header>
+        <div class="logo">Rathinam SGC</div>
+        <nav>
+            {{ if .User }}
+            <span class="user-role-badge {{ .User.Role }}">{{ .User.Role }}</span>
+            <span class="user-welcome">Hello, {{ .User.Username }}</span>
+
+            {{ if eq .User.Role "SuperAdmin" }}
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/params">Params</a>
+            <a href="/admin/users">Users</a>
+            <a href="/admin/audit">Audit Logs</a>
+            {{ else if eq .User.Role "Admin" }}
+            <a href="/admin">Dashboard</a>
+            <a href="/admin/params">Params</a>
+            {{ end }}
+
+            <a href="/logout" class="btn-logout">Logout</a>
+            {{ end }}
+        </nav>
+    </header>
+
+    <main>
+        {{ template "content" . }}
+    </main>
+
+    <footer>
+        <p>&copy; 2025 Rathinam Group of Institutions</p>
+    </footer>
+</body>
+
+</html>

@@ -1,0 +1,402 @@
+{{ define "content" }}
+<div class="dashboard-container">
+    <div class="glass-card mb-4" id="uploadSection">
+        <h3>SPOC Data Entry</h3>
+        <p>Select a parameter to view entry options.</p>
+
+        <div class="form-group">
+            <label>Select Parameter</label>
+            <select id="paramSelect" class="form-control" onchange="handleParamChange()">
+                <option value="">-- Choose Parameter --</option>
+                {{ range .Parameters }}
+                <option value="{{ .ID }}" data-weightage="{{ .Weightage }}" data-options="{{ .Options }}">
+                    {{ .Name }} ({{ .Weightage }}%)
+                </option>
+                {{ end }}
+            </select>
+        </div>
+
+        <div id="entryContainer" class="hidden">
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('manual')">Manual Entry</button>
+                <button class="tab-btn" onclick="switchTab('csv')">CSV Upload</button>
+            </div>
+
+            <!-- Manual Entry Form -->
+            <div id="manualTab" class="tab-content active">
+                <div class="glass-card inner-card">
+                    <div class="form-group">
+                        <label>Scan Barcode / Enter RegNo</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="regNoInput" class="form-control" placeholder="Scan or Type RegNo"
+                                onkeydown="checkEnter(event)">
+                            <button type="button" class="btn-primary" onclick="fetchStudent()">Fetch</button>
+                        </div>
+                    </div>
+
+                    <div id="studentDetails" class="hidden"
+                        style="margin-top: 15px; padding: 10px; background: rgba(255,255,255,0.05); border-radius: 8px;">
+                        <p><strong>Name:</strong> <span id="sName"></span></p>
+                        <p><strong>Email:</strong> <span id="sEmail"></span></p>
+                    </div>
+
+                    <div class="form-group mt-3">
+                        <label>Score Entry</label>
+                        <!-- Dynamic Options Container -->
+                        <div id="dynamicOptions" class="hidden"
+                            style="display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));">
+                            <!-- JS injects buttons here -->
+                        </div>
+
+                        <!-- Dynamic Fields Container -->
+                        <div id="dynamicFields" class="mt-3"></div>
+
+                        <!-- Fallback / Direct Input -->
+                        <input type="number" id="scoreInput" class="form-control mt-2" placeholder="Enter Score">
+                        <small class="text-muted" id="scoreHelp">Enter raw score.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Max Score</label>
+                        <input type="number" id="maxScoreInput" class="form-control" value="100">
+                    </div>
+
+                    <button type="button" class="btn-primary mt-3" onclick="submitScore()">Submit Score</button>
+                </div>
+            </div>
+
+            <!-- CSV Upload Form -->
+            <div id="csvTab" class="tab-content hidden">
+                <div class="glass-card inner-card">
+                    <form action="/upload" method="POST" enctype="multipart/form-data" class="upload-form">
+                        <input type="hidden" name="parameter_id" id="csvParamId">
+                        <div class="form-group">
+                            <label>Upload CSV</label>
+                            <div class="file-drop-area">
+                                <span class="file-msg">Drag and drop or click to select CSV</span>
+                                <input type="file" name="csvFile" class="file-input" accept=".csv" required>
+                            </div>
+                            <small class="text-muted">Format: RegNo, Name, Email, Score, MaxScore</small>
+                        </div>
+                        <button type="submit" class="btn-primary">Upload Scores</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 5px;
+    }
+
+    .tab-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        padding: 10px 20px;
+        cursor: pointer;
+        font-weight: 600;
+        border-radius: 8px 8px 0 0;
+    }
+
+    .tab-btn.active {
+        color: var(--primary);
+        background: rgba(var(--primary-rgb), 0.1);
+        border-bottom: 2px solid var(--primary);
+    }
+
+    .tab-content.hidden {
+        display: none;
+    }
+
+    .opt-btn {
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
+        color: var(--text);
+        cursor: pointer;
+        text-align: center;
+        transition: 0.2s;
+    }
+
+    .opt-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .opt-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        font-weight: bold;
+    }
+
+    .upload-form {
+        margin-top: 1rem;
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    .file-drop-area {
+        position: relative;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 25px;
+        border: 2px dashed var(--glass-border);
+        border-radius: 12px;
+        transition: 0.2s;
+        background: rgba(255, 255, 255, 0.02);
+    }
+
+    .file-drop-area:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: var(--accent);
+    }
+
+    .file-input {
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .file-msg {
+        margin: auto;
+        color: var(--text-muted);
+    }
+
+    .inner-card {
+        background: rgba(0, 0, 0, 0.2);
+    }
+</style>
+
+<script>
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+
+        if (tab === 'manual') {
+            document.querySelector(`button[onclick="switchTab('manual')"]`).classList.add('active');
+            document.getElementById('manualTab').classList.remove('hidden');
+            setTimeout(() => document.getElementById('regNoInput').focus(), 100);
+        } else {
+            document.querySelector(`button[onclick="switchTab('csv')"]`).classList.add('active');
+            document.getElementById('csvTab').classList.remove('hidden');
+        }
+    }
+
+    function handleParamChange() {
+        const select = document.getElementById('paramSelect');
+        const selectedOpt = select.options[select.selectedIndex];
+        const paramId = select.value;
+
+        document.getElementById('entryContainer').classList.add('hidden');
+        document.getElementById('studentDetails').classList.add('hidden');
+        document.getElementById('regNoInput').value = '';
+        document.getElementById('scoreInput').value = '';
+        document.getElementById('dynamicOptions').innerHTML = '';
+        document.getElementById('dynamicOptions').classList.add('hidden');
+        document.getElementById('scoreInput').classList.remove('hidden'); // Show by default
+
+        if (!paramId) return;
+
+        // Show Container
+        document.getElementById('entryContainer').classList.remove('hidden');
+        document.getElementById('csvParamId').value = paramId;
+
+        // Handle Options
+        const optsRaw = selectedOpt.getAttribute('data-options');
+        document.getElementById('dynamicFields').innerHTML = ''; // Clear fields
+
+        let scoringType = 'manual';
+
+        if (optsRaw && optsRaw.length > 5) {
+            try {
+                const opts = JSON.parse(optsRaw);
+                scoringType = opts.scoring_type || 'manual';
+
+                // Render Choices
+                if (scoringType === 'choice' && opts.choices) {
+                    const container = document.getElementById('dynamicOptions');
+                    container.classList.remove('hidden');
+                    container.innerHTML = opts.choices.map(o =>
+                        `<div class="opt-btn" onclick="selectOption(this, ${o.score})">
+                            <div style="font-size: 1.1em;">${o.label}</div>
+                            <div style="font-size: 0.9em; opacity: 0.8;">${o.score}</div>
+                        </div>`
+                    ).join('');
+                    document.getElementById('scoreInput').classList.add('hidden');
+                    document.getElementById('scoreHelp').innerText = "Select an option above.";
+                } else {
+                    document.getElementById('scoreInput').classList.remove('hidden');
+                }
+
+                // Render Additional Fields
+                if (opts.fields) {
+                    const fieldContainer = document.getElementById('dynamicFields');
+                    opts.fields.forEach(f => {
+                        let inner = '';
+                        const req = f.required ? 'required' : '';
+                        const star = f.required ? '<span style="color:red">*</span>' : '';
+
+                        if (f.type === 'file') {
+                            inner = `<label>${f.label} ${star}</label>
+                                     <input type="file" class="form-control dyn-field" data-key="${f.label}" data-type="file" ${req}>`;
+                        } else if (f.type === 'url' || f.type === 'text') {
+                            inner = `<label>${f.label} ${star}</label>
+                                     <input type="text" class="form-control dyn-field" data-key="${f.label}" data-type="text" ${req}>`;
+                        } else if (f.type === 'textarea') {
+                            inner = `<label>${f.label} ${star}</label>
+                                     <textarea class="form-control dyn-field" data-key="${f.label}" data-type="text" rows="3" ${req}></textarea>`;
+                        } else if (f.type === 'number') {
+                            inner = `<label>${f.label} ${star}</label>
+                                     <input type="number" class="form-control dyn-field" data-key="${f.label}" data-type="text" ${req}>`;
+                        } else if (f.type === 'select') {
+                            const options = f.options ? f.options.split(',') : [];
+                            const optsHtml = options.map(o => `<option value="${o.trim()}">${o.trim()}</option>`).join('');
+                            inner = `<label>${f.label} ${star}</label>
+                                     <select class="form-control dyn-field" data-key="${f.label}" data-type="text" ${req}>
+                                        <option value="">-- Select --</option>
+                                        ${optsHtml}
+                                     </select>`;
+                        } else if (f.type === 'barcode') {
+                            // Barcode field - visual cue primarily, acts as text input
+                            inner = `<label>${f.label} ${star}</label>
+                                      <div style="display:flex; gap:5px;">
+                                        <input type="text" class="form-control dyn-field" data-key="${f.label}" data-type="text" placeholder="Scan..." ${req}>
+                                        <button type="button" class="btn-icon" title="Scan" style="background:var(--primary);">📷</button>
+                                      </div>`;
+                        }
+
+                        const div = document.createElement('div');
+                        div.className = 'form-group mt-2';
+                        div.innerHTML = inner;
+                        fieldContainer.appendChild(div);
+                    });
+                }
+
+            } catch (e) {
+                console.error("Error parsing options", e);
+            }
+        }
+
+        switchTab('manual');
+    }
+
+    function selectOption(btn, score) {
+        document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('scoreInput').value = score;
+    }
+
+    async function fetchStudent() {
+        const regNo = document.getElementById('regNoInput').value;
+        if (!regNo) return;
+
+        try {
+            const res = await fetch(`/api/student/lookup?reg_no=${regNo}`);
+            if (!res.ok) throw new Error('Student not found');
+            const data = await res.json();
+
+            document.getElementById('sName').innerText = data.name;
+            document.getElementById('sEmail').innerText = data.email;
+            document.getElementById('studentDetails').classList.remove('hidden');
+            // Focus on first dynamic field or score input
+            const firstField = document.querySelector('.dyn-field');
+            if (firstField) {
+                firstField.focus();
+            } else {
+                document.getElementById('scoreInput').focus();
+            }
+        } catch (err) {
+            alert(err.message);
+            document.getElementById('studentDetails').classList.add('hidden');
+        }
+    }
+
+    function checkEnter(e) {
+        if (e.key === 'Enter') {
+            fetchStudent();
+        }
+    }
+
+    async function submitScore() {
+        const paramId = parseInt(document.getElementById('paramSelect').value);
+        const regNo = document.getElementById('regNoInput').value;
+        const score = parseFloat(document.getElementById('scoreInput').value);
+        const maxScore = parseFloat(document.getElementById('maxScoreInput').value);
+
+        if (!paramId || !regNo || isNaN(score)) {
+            alert('Please fill all required fields');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('parameter_id', paramId);
+        formData.append('reg_no', regNo);
+        formData.append('score', score);
+        formData.append('max_score', maxScore);
+
+        // Collect Dynamic Data
+        const additionalData = {};
+        const dynFields = document.querySelectorAll('.dyn-field');
+        let valid = true;
+
+        dynFields.forEach(f => {
+            if (f.required && !f.value) valid = false;
+
+            if (f.dataset.type === 'file') {
+                if (f.files.length > 0) {
+                    formData.append('files', f.files[0]);
+                }
+            } else {
+                additionalData[f.dataset.key] = f.value;
+            }
+        });
+
+        if (!valid) {
+            alert("Please fill all required fields marked with *");
+            return;
+        }
+
+        formData.append('additional_data', JSON.stringify(additionalData));
+
+        try {
+            const res = await fetch('/api/score/submit', {
+                method: 'POST',
+                body: formData // Fetch handles Content-Type for FormData
+            });
+
+            if (!res.ok) {
+                const txt = await res.text();
+                throw new Error(txt);
+            }
+
+            alert('Score Submitted Successfully');
+
+            // Reset
+            document.getElementById('regNoInput').value = '';
+            document.getElementById('scoreInput').value = '';
+            document.getElementById('studentDetails').classList.add('hidden');
+            document.querySelectorAll('.dyn-field').forEach(f => f.value = '');
+            document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+
+            document.getElementById('regNoInput').focus();
+        } catch (err) {
+            alert('Error: ' + err.message);
+        }
+    }
+</script>
+{{ end }}

@@ -1,0 +1,86 @@
+{{ define "content" }}
+<div class="dashboard-container">
+    <div class="glass-card">
+        <h3>System Audit Logs</h3>
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ range .Logs }}
+                    <tr>
+                        <td>{{ .Timestamp.Format "Jan 02, 15:04:05" }}</td>
+                        <td>{{ .Username }}</td>
+                        <td><span class="badge {{ if eq .Action " Login Success" }}success{{ else if eq
+                                .Action "Login Failed" }}danger{{ else }}info{{ end }}">{{ .Action }}</span></td>
+                        <td>{{ .Details }}</td>
+                    </tr>
+                    {{ end }}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<style>
+    .table-container {
+        overflow-x: auto;
+        margin-top: 1rem;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        color: #eee;
+    }
+
+    .data-table th,
+    .data-table td {
+        padding: 12px;
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .data-table th {
+        font-weight: bold;
+        color: var(--accent);
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+
+    .data-table tr:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .badge {
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+
+    .badge.success {
+        background: rgba(0, 255, 128, 0.2);
+        color: #00ff80;
+        border: 1px solid #00ff80;
+    }
+
+    .badge.danger {
+        background: rgba(255, 80, 80, 0.2);
+        color: #ff5050;
+        border: 1px solid #ff5050;
+    }
+
+    .badge.info {
+        background: rgba(80, 200, 255, 0.2);
+        color: #50c8ff;
+        border: 1px solid #50c8ff;
+    }
+</style>
+{{ end }}

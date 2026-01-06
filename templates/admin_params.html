@@ -1,0 +1,294 @@
+{{ define "content" }}
+<div class="dashboard-container">
+    <div class="glass-card mb-4">
+        <div class="card-header">
+            <h3>Manage Parameters</h3>
+            <!-- Add Main Param Button -->
+            <button class="btn-primary small" onclick="openModal(null)">+ New Main Parameter</button>
+        </div>
+
+        <div class="params-list">
+            {{ range .Parameters }}
+            <div class="param-item glass-card">
+                <div class="param-main">
+                    <div class="p-info">
+                        <strong>{{ .Name }}</strong>
+                        <span class="badge">{{ .Weightage }}%</span>
+                        {{ if .SPOCIDs }}<span class="badge" style="background:var(--info)">SPOC Linked</span>{{ end }}
+                    </div>
+                    <div class="p-actions">
+                        <button class="btn-icon" onclick="openModal({{ .ID }})">+ Sub</button>
+                        <button type="button" class="btn-icon danger" onclick="deleteParam(event, {{ .ID }})">×</button>
+                    </div>
+                </div>
+
+                {{ if .SubParameters }}
+                <div class="param-subs">
+                    {{ range .SubParameters }}
+                    <div class="sub-item">
+                        <span>{{ .Name }} ({{ .Weightage }}%)</span>
+                        <button type="button" class="btn-text danger"
+                            onclick="deleteParam(event, {{ .ID }})">Delete</button>
+                    </div>
+                    {{ end }}
+                </div>
+                {{ end }}
+            </div>
+            {{ end }}
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="paramModal" class="modal hidden">
+    <div class="modal-content glass-card">
+        <h3>Add Parameter</h3>
+        <form id="paramForm" onsubmit="saveParam(event)">
+            <input type="hidden" id="parentId" name="parent_id">
+
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="pName" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label>Description</label>
+                <input type="text" id="pDesc" class="form-control">
+            </div>
+            <div class="form-group">
+                <label>Weightage</label>
+                <input type="number" id="pWeight" class="form-control" required>
+            </div>
+
+            <!-- Multi-Select SPOCs -->
+            <div class="form-group" id="spocSection">
+                <label>Assign SPOCs</label>
+                <div class="checkbox-list"
+                    style="max-height: 150px; overflow-y: auto; border: 1px solid #dfe6e9; padding: 10px; border-radius: 8px;">
+                    {{ range .SPOCs }}
+                    <label style="display: block; margin-bottom: 5px; cursor: pointer;">
+                        <input type="checkbox" name="pSPOCs" value="{{ .ID }}"> {{ .Username }}
+                    </label>
+                    {{ end }}
+                </div>
+                <small class="text-muted">Select multiple SPOCs who can manage this parameter.</small>
+            </div>
+
+            <!-- Dynamic Options Section -->
+            <div class="form-group" id="fieldsSection">
+                <!-- Choice Builder (Hidden by default, used if field type is Select? No, moving all to fields) -->
+
+                <!-- Field Builder -->
+                <div style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 10px;">
+                    <label>Additional Fields (Evidence)</label>
+                    <div id="fieldsList"></div>
+                    <button type="button" class="btn-text small" onclick="addFieldRow()">+ Add Field
+                        (File/URL/Text/Choice)</button>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" onclick="closeModal()" class="btn-text">Cancel</button>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+</div>
+
+<!-- Templates -->
+<template id="optionRowTemplate">
+    <div class="option-row" style="display: flex; gap: 10px; margin-bottom: 5px;">
+        <input type="text" class="form-control opt-label" placeholder="Label (e.g. Late)" required style="flex: 2;">
+        <input type="number" class="form-control opt-score" placeholder="Score" required style="flex: 1;">
+        <button type="button" class="btn-icon danger" onclick="this.parentElement.remove()">×</button>
+    </div>
+</template>
+
+<template id="fieldRowTemplate">
+    <div class="field-row"
+        style="display: flex; gap: 10px; margin-bottom: 5px; align-items: flex-start; flex-wrap: wrap;">
+        <select class="form-control field-type" style="flex: 1; min-width: 120px;" onchange="toggleFieldOptions(this)">
+            <option value="text">Text Input</option>
+            <option value="textarea">Long Text</option>
+            <option value="number">Number</option>
+            <option value="select">Multiple Choice</option>
+            <option value="file">File Upload</option>
+            <option value="barcode">Barcode Scan</option>
+        </select>
+        <input type="text" class="form-control field-label" placeholder="Label (e.g. Cert Upload)" required
+            style="flex: 2; min-width: 150px;">
+
+        <!-- Conditional Options Input -->
+        <input type="text" class="form-control field-options hidden" placeholder="Options (comma sep)"
+            style="flex: 2; min-width: 150px;">
+
+        <label
+            style="display: flex; align-items: center; gap: 5px; font-size: 0.8em; color: var(--text-muted); margin-top: 8px;">
+            <input type="checkbox" class="field-req" checked> Req
+        </label>
+        <button type="button" class="btn-icon danger" onclick="this.parentElement.remove()"
+            style="margin-top: 2px;">×</button>
+    </div>
+</template>
+
+<!-- Delete Modal -->
+<div id="deleteModal" class="modal hidden">
+    <div class="modal-content glass-card">
+        <h3>Delete Parameter</h3>
+        <p>Are you sure you want to delete this parameter? This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button type="button" onclick="closeDeleteModal()" class="btn-text">Cancel</button>
+            <button type="button" onclick="confirmDelete()" class="btn-primary"
+                style="background: #d63031;">Delete</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openModal(parentId) {
+        document.getElementById('parentId').value = parentId || '';
+        document.getElementById('paramForm').reset();
+
+        // Reset dynamic sections
+        document.getElementById('fieldsList').innerHTML = '';
+
+        // Reset checkboxes
+        document.querySelectorAll('input[name="pSPOCs"]').forEach(cb => cb.checked = false);
+
+        const spocSec = document.getElementById('spocSection');
+        const fieldSec = document.getElementById('fieldsSection');
+
+        if (parentId) {
+            // Sub Parameter: Show SPOCs & Fields
+            spocSec.classList.remove('hidden');
+            fieldSec.classList.remove('hidden');
+        } else {
+            // Main Parameter: Hide SPOCs & Fields
+            spocSec.classList.add('hidden');
+            fieldSec.classList.add('hidden');
+        }
+
+        document.getElementById('paramModal').classList.remove('hidden');
+    }
+
+    function addFieldRow() {
+        const tmpl = document.getElementById('fieldRowTemplate');
+        document.getElementById('fieldsList').appendChild(tmpl.content.cloneNode(true));
+    }
+
+    function closeModal() {
+        document.getElementById('paramModal').classList.add('hidden');
+    }
+
+    function toggleFieldOptions(select) {
+        const row = select.closest('.field-row');
+        const optInput = row.querySelector('.field-options');
+        if (select.value === 'select') {
+            optInput.classList.remove('hidden');
+            optInput.required = true;
+        } else {
+            optInput.classList.add('hidden');
+            optInput.required = false;
+        }
+    }
+
+    async function saveParam(e) {
+        e.preventDefault();
+        const parentId = document.getElementById('parentId').value;
+
+        // Collect SPOC IDs
+        const spocIds = Array.from(document.querySelectorAll('input[name="pSPOCs"]:checked'))
+            .map(cb => parseInt(cb.value));
+
+        // Default Scoring Type (Implied Manual, since dynamic options handle choices differently now)
+        const scoringType = 'manual';
+        const choices = []; // Legacy field, empty now
+
+        // Collect Additional Fields
+        const fields = [];
+        document.querySelectorAll('#fieldsList .field-row').forEach(row => {
+            const fType = row.querySelector('.field-type').value;
+            fields.push({
+                type: fType,
+                label: row.querySelector('.field-label').value,
+                options: fType === 'select' ? row.querySelector('.field-options').value : null,
+                required: row.querySelector('.field-req').checked
+            });
+        });
+
+        // Construct Options JSON for DB
+        const optionsJSON = JSON.stringify({
+            scoring_type: scoringType,
+            choices: choices,
+            fields: fields
+        });
+
+        const data = {
+            name: document.getElementById('pName').value,
+            description: document.getElementById('pDesc').value,
+            weightage: parseInt(document.getElementById('pWeight').value),
+            parent_id: parentId ? parseInt(parentId) : null,
+            spoc_ids: spocIds,
+            options: optionsJSON,
+            form_type: 'manual' // Unified
+        };
+
+        if (spocIds.length === 0 && parentId) {
+            if (!confirm("No SPOCs assigned. Are you sure?")) return;
+        }
+
+        try {
+            const res = await fetch('/api/params', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text);
+            }
+
+            location.reload();
+        } catch (err) {
+            console.error(err);
+            alert('Failed to save parameter: ' + err.message);
+        }
+    }
+
+    let deleteTargetId = null;
+
+    function deleteParam(e, id) {
+        if (e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        deleteTargetId = id;
+        document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+        deleteTargetId = null;
+        document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    async function confirmDelete() {
+        if (!deleteTargetId) return;
+
+        try {
+            console.log('Sending DELETE request for ID:', deleteTargetId);
+            const res = await fetch('/api/params?id=' + deleteTargetId, { method: 'DELETE' });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(`Failed with status ${res.status}: ${text}`);
+            }
+
+            location.reload();
+        } catch (err) {
+            console.error(err);
+            alert('Error deleting parameter: ' + err.message);
+        }
+    }
+</script>
+{{ end }}
